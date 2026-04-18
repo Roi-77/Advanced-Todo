@@ -1,0 +1,264 @@
+:root {
+            --bg: #f6f8fb;
+            --surface: #fff;
+            --text: #1f2937;
+            --muted: #64748b;
+            --border: #d1d5db;
+            --high: #dc2626;
+            --medium: #f59e0b;
+            --low: #10b981;
+            --info: #2563eb;
+            --shadow: 0 16px 40px rgba(15, 23, 42, 0.1);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Inter, system-ui, sans-serif;
+            background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 100%);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .todo-card {
+            width: min(100%, 760px);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .card-header {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-heading {
+            min-width: 0;
+            display: grid;
+            gap: 10px;
+        }
+
+        .card-heading h2 {
+            margin: 0;
+            font-size: 1.45rem;
+            line-height: 1.2;
+            word-break: break-word;
+        }
+
+        .card-heading p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .badges {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 10px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+
+        .badge.status {
+            color: #0f172a;
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+        .badge.overdue {
+            color: #991b1b;
+            background: #fee2e2;
+            border-color: #fecaca;
+        }
+
+        .priority-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+            border: 2px solid #fff;
+            box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12);
+        }
+
+        .priority-low { background: var(--low); }
+        .priority-medium { background: var(--medium); }
+        .priority-high { background: var(--high); }
+
+        .card-body {
+            padding: 24px;
+            display: grid;
+            gap: 18px;
+        }
+
+        .collapsible {
+            overflow: hidden;
+            transition: max-height 0.25s ease;
+        }
+
+        .collapsible.collapsed {
+            max-height: 5.5rem;
+        }
+
+        .collapsible p {
+            margin: 0;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            color: #334155;
+        }
+
+        .actions, .status-row {
+            display: grid;
+            gap: 12px;
+        }
+
+        .status-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .action-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .checkbox-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95rem;
+            color: #334155;
+        }
+
+        .checkbox-field input {
+            width: 18px;
+            height: 18px;
+        }
+
+        .button, .secondary-button {
+            border: none;
+            border-radius: 999px;
+            padding: 0.85rem 1rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .button {
+            background: var(--info);
+            color: #fff;
+        }
+
+        .secondary-button {
+            background: #f8fafc;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .secondary-button:hover, .button:hover {
+            opacity: 0.95;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .edit-form {
+            display: grid;
+            gap: 16px;
+            padding: 24px;
+            border-top: 1px solid var(--border);
+            background: #f8fafc;
+        }
+
+        .form-row {
+            display: grid;
+            gap: 8px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        label {
+            font-size: 0.95rem;
+            color: #334155;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="date"],
+        textarea,
+        select {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font: inherit;
+            color: #0f172a;
+            background: #fff;
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .completed h2 {
+            text-decoration: line-through;
+            color: #64748b;
+        }
+
+        .completed .card-heading p,
+        .completed .badge.status {
+            color: #64748b;
+        }
+
+        .status-pending .badge.status { background: #f8fafc; border-color: #cbd5e1; }
+        .status-in-progress .badge.status { background: #e0f2fe; border-color: #bae6fd; color: #0c4a6e; }
+        .status-done .badge.status { background: #dcfce7; border-color: #bbf7d0; color: #166534; }
+        .status-overdue h2 { color: var(--high); }
+
+        @media (max-width: 640px) {
+            .card-header { padding: 18px; }
+            .card-body { padding: 18px; }
+            .edit-form { padding: 18px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .action-row { justify-content: stretch; }
+            .button, .secondary-button { width: 100%; text-align: center; }
+        }
+
+        @media (min-width: 768px) {
+            .status-row { grid-template-columns: 1fr auto; align-items: center; }
+        }

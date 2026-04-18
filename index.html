@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Advanced Todo Card</title>
+    <link rel="stylesheet" href="styles.css" /> 
+</head>
+<body>
+    <article class="todo-card" data-testid="test-todo-card">
+        <header class="card-header" id="todo-card-header">
+            <div class="card-heading">
+                <h2 data-testid="test-todo-title"></h2>
+                <p data-testid="test-todo-due-time" aria-live="polite"></p>
+            </div>
+            <div class="badges">
+                <span class="badge status" data-testid="test-todo-status-display"></span>
+                <span class="badge" data-testid="test-todo-priority-indicator" aria-label="Priority indicator"></span>
+                <span class="badge overdue hidden" data-testid="test-todo-overdue-indicator">Overdue</span>
+            </div>
+        </header>
+
+        <section class="card-body">
+            <div id="collapse-section" class="collapsible" data-testid="test-todo-collapsible-section">
+                <p data-testid="test-todo-description"></p>
+            </div>
+
+            <div class="status-row">
+                <div class="checkbox-field">
+                    <input type="checkbox" id="completed-checkbox" />
+                    <label for="completed-checkbox">Completed</label>
+                </div>
+
+                <div>
+                    <label for="status-select" class="sr-only">Task status</label>
+                    <select id="status-select" data-testid="test-todo-status-control" aria-label="Task status">
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Done">Done</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <button type="button" class="secondary-button" id="expand-toggle" data-testid="test-todo-expand-toggle" aria-expanded="false" aria-controls="collapse-section">
+                    Show more
+                </button>
+                <button type="button" class="secondary-button" id="edit-button">Edit</button>
+                <button type="button" class="secondary-button" id="delete-button">Delete</button>
+            </div>
+        </section>
+
+        <form class="edit-form hidden" data-testid="test-todo-edit-form" id="edit-form" novalidate>
+            <div class="form-row">
+                <label for="edit-title">Title</label>
+                <input type="text" id="edit-title" data-testid="test-todo-edit-title-input" required />
+            </div>
+            <div class="form-row">
+                <label for="edit-description">Description</label>
+                <textarea id="edit-description" data-testid="test-todo-edit-description-input" required></textarea>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-row">
+                    <label for="edit-priority">Priority</label>
+                    <select id="edit-priority" data-testid="test-todo-edit-priority-select">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <label for="edit-due-date">Due date</label>
+                    <input type="date" id="edit-due-date" data-testid="test-todo-edit-due-date-input" />
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="button" data-testid="test-todo-save-button">Save</button>
+                <button type="button" class="secondary-button" data-testid="test-todo-cancel-button" id="cancel-button">Cancel</button>
+            </div>
+        </form>
+    </article>
+
+    <script>
+        const state = {
+            title: 'Visit the Dentist',
+            description: 'Gather your insurance and medical history, brush your teeth, arrive early for paperwork, undergo the cleaning and exam, and book your next six-month follow-up before leaving.',
+            priority: 'High',
+            status: 'Pending',
+            dueDate: (() => {
+                const d = new Date();
+                d.setDate(d.getDate() + 2);
+                return d.toISOString().split('T')[0];
+            })(),
+            isEditing: false,
+            isExpanded: false,
+            savedSnapshot: null
+        };
+
+        const threshold = 120;
+        const card = document.querySelector('.todo-card');
+        const titleEl = document.querySelector('[data-testid="test-todo-title"]');
+        const descEl = document.querySelector('[data-testid="test-todo-description"]');
+        const statusDisplay = document.querySelector('[data-testid="test-todo-status-display"]');
+        const priorityIndicator = document.querySelector('[data-testid="test-todo-priority-indicator"]');
+        const dueTimeEl = document.querySelector('[data-testid="test-todo-due-time"]');
+        const overdueBadge = document.querySelector('[data-testid="test-todo-overdue-indicator"]');
+        const collapsible = document.querySelector('[data-testid="test-todo-collapsible-section"]');
+        const expandButton = document.getElementById('expand-toggle');
+        const checkbox = document.getElementById('completed-checkbox');
+        const statusSelect = document.getElementById('status-select');
+        const editButton = document.getElementById('edit-button');
+        const deleteButton = document.getElementById('delete-button');
+        const editForm = document.getElementById('edit-form');
+        const editTitle = document.getElementById('edit-title');
+        const editDescription = document.getElementById('edit-description');
+        const editPriority = document.getElementById('edit-priority');
+        const editDueDate = document.getElementById('edit-due-date');
+        const saveButton = document.querySelector('[data-testid="test-todo-save-button"]');
+        const cancelButton = document.getElementById('cancel-button');
+
+        function getDurationText(targetDate) {
+            const now = new Date();
+            const due = new Date(targetDate);
+            const diffMs = due - now;
+            const overdue = diffMs < 0;
+            const absMs = Math.abs(diffMs);
+            const minutes = Math.floor(absMs / 60000);
+            const hours = Math.floor(minutes / 60);
+            const days = Math.floor(hours / 24);
+            if (days >= 1) return `${overdue ? 'Overdue by' : 'Due in'} ${days} day${days > 1 ? 's' : ''}`;
+            if (hours >= 1) return `${overdue ? 'Overdue by' : 'Due in'} ${hours} hour${hours > 1 ? 's' : ''}`;
+            return `${overdue ? 'Overdue by' : 'Due in'} ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+        }
+
+        function setClasses() {
+            card.classList.toggle('completed', state.status === 'Done');
+            card.classList.toggle('status-pending', state.status === 'Pending');
+            card.classList.toggle('status-in-progress', state.status === 'In Progress');
+            card.classList.toggle('status-done', state.status === 'Done');
+            card.classList.toggle('status-overdue', isOverdue() && state.status !== 'Done');
+            priorityIndicator.className = 'badge ' + `priority-${state.priority.toLowerCase()}`;
+        }
+
+        function isOverdue() {
+            return new Date(state.dueDate) < new Date();
+        }
+
+        function updateTimeDisplay() {
+            if (state.status === 'Done') {
+                dueTimeEl.textContent = 'Completed';
+                overdueBadge.classList.add('hidden');
+                return;
+            }
+            const dueText = getDurationText(state.dueDate);
+            dueTimeEl.textContent = dueText;
+            if (isOverdue()) {
+                overdueBadge.classList.remove('hidden');
+            } else {
+                overdueBadge.classList.add('hidden');
+            }
+        }
+
+        function updateContent() {
+            titleEl.textContent = state.title;
+            descEl.textContent = state.description;
+            statusDisplay.textContent = state.status;
+            statusSelect.value = state.status;
+            checkbox.checked = state.status === 'Done';
+            editTitle.value = state.title;
+            editDescription.value = state.description;
+            editPriority.value = state.priority;
+            editDueDate.value = state.dueDate;
+            setClasses();
+            updateTimeDisplay();
+            const needCollapse = state.description.length > threshold;
+            if (!state.isExpanded && needCollapse) {
+                collapsible.classList.add('collapsed');
+                expandButton.textContent = 'Show more';
+                expandButton.setAttribute('aria-expanded', 'false');
+            } else {
+                collapsible.classList.remove('collapsed');
+                expandButton.textContent = 'Show less';
+                expandButton.setAttribute('aria-expanded', 'true');
+            }
+            if (state.description.length <= threshold) {
+                expandButton.classList.add('hidden');
+            } else {
+                expandButton.classList.remove('hidden');
+            }
+        }
+
+        function enterEditMode() {
+            state.savedSnapshot = { ...state };
+            state.isEditing = true;
+            editForm.classList.remove('hidden');
+            editForm.querySelectorAll('input, textarea, select, button')[0].focus();
+            updateContent();
+        }
+
+        function exitEditMode() {
+            state.isEditing = false;
+            editForm.classList.add('hidden');
+            updateContent();
+            editButton.focus();
+        }
+
+        function saveEdits(event) {
+            event.preventDefault();
+            state.title = editTitle.value.trim() || state.title;
+            state.description = editDescription.value.trim() || state.description;
+            state.priority = editPriority.value;
+            state.dueDate = editDueDate.value || state.dueDate;
+            state.isExpanded = state.description.length <= threshold;
+            exitEditMode();
+        }
+
+        function cancelEdits() {
+            if (state.savedSnapshot) {
+                Object.assign(state, state.savedSnapshot);
+            }
+            state.savedSnapshot = null;
+            exitEditMode();
+        }
+
+        function onCheckboxChange() {
+            if (checkbox.checked) {
+                state.status = 'Done';
+            } else {
+                state.status = state.status === 'Done' ? 'Pending' : state.status;
+            }
+            updateContent();
+        }
+
+        function onStatusChange() {
+            state.status = statusSelect.value;
+            if (state.status === 'Done') {
+                checkbox.checked = true;
+            } else {
+                checkbox.checked = false;
+            }
+            updateContent();
+        }
+
+        expandButton.addEventListener('click', () => {
+            state.isExpanded = !state.isExpanded;
+            updateContent();
+        });
+
+        checkbox.addEventListener('change', onCheckboxChange);
+        statusSelect.addEventListener('change', onStatusChange);
+        editButton.addEventListener('click', enterEditMode);
+        cancelButton.addEventListener('click', cancelEdits);
+        editForm.addEventListener('submit', saveEdits);
+        deleteButton.addEventListener('click', () => {
+            alert('Delete action would remove this card.');
+        });
+
+        editForm.addEventListener('keydown', (event) => {
+            if (event.key !== 'Tab') return;
+            const focusable = Array.from(editForm.querySelectorAll('input, textarea, select, button'))
+                .filter(el => !el.disabled && el.offsetParent !== null);
+            if (focusable.length === 0) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+
+        updateContent();
+        setInterval(() => {
+            if (state.status !== 'Done') updateTimeDisplay();
+        }, 45000);
+    </script>
+</body>
+</html>
